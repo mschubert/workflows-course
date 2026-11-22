@@ -25,3 +25,15 @@ __pycache__/
 *.swo
 .DS_Store
 Thumbs.db
+
+# Raw data
+data/
+raw_data/
+
+# Generated files
+*.log
+*.tmp
+__pycache__/
+
+# Archives
+*.tar.gz
