@@ -68,8 +68,8 @@ def get_gene_effects_for_models(models, genes):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Compare gene effects between a specific cohort and LUAD.")
-    parser.add_argument("--cohort", type=str, required=True, help="The cohort to compare against LUAD (e.g., BRCA).")
-    parser.add_argument("--genes", type=str, nargs='+', required=True, help="List of genes to analyze (e.g., KRAS PIK3CA).")
+    parser.add_argument("cohort", type=str, help="The cohort to compare against LUAD (e.g., BRCA).")
+    parser.add_argument("genes", type=str, nargs='+', help="List of genes to analyze (e.g., KRAS PIK3CA).")
     args = parser.parse_args()
     COHORT = args.cohort
     GENES = args.genes

@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cohort", required=True)
+    parser.add_argument("cohort")
     args = parser.parse_args()
     cohort = args.cohort
 
