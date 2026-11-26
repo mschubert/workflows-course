@@ -29,3 +29,4 @@ Thumbs.db
 # Fill_ignored_commits
 /warmup/warmup_fill/*.csv
 /warmup/warmup_fill/*.tsv
+/warmup/warmup_fill/*.out
