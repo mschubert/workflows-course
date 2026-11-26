@@ -25,3 +25,7 @@ __pycache__/
 *.swo
 .DS_Store
 Thumbs.db
+
+# Fill_ignored_commits
+/warmup/warmup_fill/*.csv
+/warmup/warmup_fill/*.tsv
