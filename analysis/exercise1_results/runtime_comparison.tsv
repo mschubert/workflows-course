@@ -1,0 +1,4 @@
+Implementation	Workers	Without_Slurm_s	With_Slurm_s
+Sequential	1	7.35	12.88
+Dask	1	9.88	11.07
+Dask	2	8.20	11.37

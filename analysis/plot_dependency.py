@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
 import csv
-
+import argparse
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-with open("compare_dependency-BRCA.tsv", newline="") as source:
+### add parser ###
+parser = argparse.ArgumentParser() #create a parser
+parser.add_argument("cohort") #accept the comparison cohort
+args = parser.parse_args() #read the argument from the commandline
+
+COHORT = args.cohort
+
+with open(f"compare_dependency-{COHORT}.tsv", newline="") as source: #generalize input variable here
     rows = list(csv.DictReader(source, delimiter="\t"))
 cohort = rows[0]["cohort"]
 
@@ -20,4 +27,8 @@ axis.invert_yaxis()
 axis.set_xlabel(f"{cohort} minus LUAD gene effect (95% credible interval)")
 axis.set_title(f"{cohort} vs LUAD")
 figure.tight_layout()
-figure.savefig("plot_dependency-BRCA.pdf")
+figure.savefig(f"plot_dependency-{COHORT}.pdf") #generalize output filename with cohort variable
+
+#from commandline, call with: 
+#python plot_dependency_argparse.py BRCA
+#python plot_dependency_argparse.py LUSC
