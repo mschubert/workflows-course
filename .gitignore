@@ -25,3 +25,9 @@ __pycache__/
 *.swo
 .DS_Store
 Thumbs.db
+
+# warmup files
+warmup/out.txt
+warmup/err.txt
+warmup/*.csv
+warmup/my*
