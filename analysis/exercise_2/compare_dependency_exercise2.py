@@ -50,7 +50,7 @@ def fit(gene, is_cohort, score, cohort):
 #     writer.writerows(results)
 
 def get_model_ids_for_cohort(COHORT):
-    data = pd.read_csv("../data/Model.csv")
+    data = pd.read_csv("../../data/Model.csv")
     data = data.filter(items=["ModelID", "OncotreeCode"])
     data = data[data["OncotreeCode"].isin([COHORT, "LUAD"])]
     data["is_cohort"] = (data["OncotreeCode"] == COHORT).astype(int)
@@ -58,7 +58,7 @@ def get_model_ids_for_cohort(COHORT):
     return data
 
 def get_gene_effects_for_models(models, genes):
-    data = pd.read_csv("../data/CRISPRGeneEffect.csv")
+    data = pd.read_csv("../../data/CRISPRGeneEffect.csv")
     data = data.rename(columns={"Unnamed: 0": "ModelID"})
     data.columns = [col.partition(" (")[0] for col in data.columns]
     data = data.merge(models, on="ModelID", how="inner")
@@ -74,6 +74,8 @@ if __name__ == "__main__":
     COHORT = args.cohort
     GENES = args.genes
     
+    time_start = pd.Timestamp.now()
+   
     models = get_model_ids_for_cohort(COHORT)
     fit_data = get_gene_effects_for_models(models, GENES)
 
@@ -82,5 +84,8 @@ if __name__ == "__main__":
         is_cohort = fit_data["is_cohort"].values
         score = fit_data[gene].values
         result.append(fit(gene, is_cohort, score, COHORT))
+
+    time_end = pd.Timestamp.now()
+    print(f"Processing time: {time_end - time_start} s for {num_workers} workers.")
 
     pd.DataFrame(result).to_csv(f"compare_dependency-{COHORT}.tsv", sep="\t", index=False)
