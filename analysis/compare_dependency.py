@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
+import argparse
 import csv
+import time
 
 import numpy as np
 import pymc as pm
-
+import pandas as pd
+from dask import delayed
 
 # Use this fit unchanged throughout the exercise.
 def fit(gene, is_cohort, score, cohort):
@@ -20,32 +23,54 @@ def fit(gene, is_cohort, score, cohort):
     return dict(gene=gene, cohort=cohort, n_luad=len(score) - n_cohort, n_cohort=n_cohort,
                 lower=lower, median=median, upper=upper)
 
+def parse_args():
+    parser = argparse.ArgumentParser(description="Compare gene dependencies between LUAD and a cohort.")
+    parser.add_argument("--workers", type=int, default=1, help="number of fits to run in parallel")
+    parser.add_argument("cohort", help="Oncotree code of the comparison cohort, e.g. BRCA")
+    parser.add_argument("genes", nargs="+", help="gene symbols, e.g. KRAS PIK3CA")
+    return parser.parse_args()
 
-GENES = ("KRAS", "PIK3CA")
-COHORT = "BRCA"
+def prepare(cohort, genes):
+    metadata = pd.read_csv("../data/Model.csv", usecols=["ModelID", "OncotreeCode"])
+    effects = pd.read_csv("../data/CRISPRGeneEffect.csv")
+    effects = effects.rename(columns={effects.columns[0]: "ModelID"})
+    effects.columns = effects.columns.str.replace(r" \(.*\)", "", regex=True)
 
-with open("../data/Model.csv", newline="") as source:
-    models = {row["ModelID"]: int(row["OncotreeCode"] == COHORT)
-              for row in csv.DictReader(source) if row["OncotreeCode"] in ("LUAD", COHORT)}
+    scores = effects.loc[:, ["ModelID", *genes]]
+    joined = scores.merge(metadata, on="ModelID", validate="one_to_one")
+    selected = joined[joined["OncotreeCode"].isin(["LUAD", cohort])]
 
-with open("../data/CRISPRGeneEffect.csv", newline="") as source:
-    rows = csv.reader(source)
-    columns = [label.partition(" (")[0] for label in next(rows)]
-    selected = {gene: columns.index(gene) for gene in GENES}
-    groups = {gene: [] for gene in GENES}
+    long = selected.melt(id_vars=["ModelID", "OncotreeCode"], value_vars=genes,
+                         var_name="gene", value_name="score")
+    return long.dropna(subset=["score"])
 
-    for row in rows:
-        if row[0] in models:
-            for gene, column in selected.items():
-                if row[column] not in ("", "NA", "NaN"):
-                    groups[gene].append((models[row[0]], float(row[column])))
+def run_fits(jobs, cohort, workers):
+    tasks = [delayed(fit)(gene, is_cohort, score, cohort) for gene, is_cohort, score in jobs]
+    return delayed(list)(tasks).compute(scheduler="processes", num_workers=workers)
 
-results = []
-for gene, rows in groups.items():
-    is_cohort, score = zip(*rows)
-    results.append(fit(gene, is_cohort, score, COHORT))
+def main():
+    args = parse_args()
+    long = prepare(args.cohort, args.genes)
 
-with open("compare_dependency-BRCA.tsv", "w", newline="") as target:
-    writer = csv.DictWriter(target, fieldnames=list(results[0]), delimiter="\t")
-    writer.writeheader()
-    writer.writerows(results)
+    jobs = []
+    for gene, subset in long.groupby("gene"):
+        is_cohort = (subset["OncotreeCode"] == args.cohort).to_numpy().astype(float)
+        score = subset["score"].to_numpy()
+        jobs.append((gene, is_cohort, score))
+
+    start = time.perf_counter()
+    if args.workers == 1:
+        results = [fit(gene, is_cohort, score, args.cohort) for gene, is_cohort, score in jobs]
+    else:
+        results = run_fits(jobs, args.cohort, args.workers)
+    print(f"fitted {len(results)} genes with {args.workers} worker(s) in {time.perf_counter() - start:.1f}s")
+
+    target_name = f"compare_dependency-{args.cohort}.tsv"
+    with open(target_name, "w", newline="") as target:
+        writer = csv.DictWriter(target, fieldnames=list(results[0]), delimiter="\t")
+        writer.writeheader()
+        writer.writerows(results)
+
+if __name__ == "__main__":
+    main()
+
