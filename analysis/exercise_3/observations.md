@@ -1,4 +1,4 @@
-Results for compare_dependency BRCA KRAS PIK3CA
+Results for compare_dependency BRCA KRAS PIK3CA both with srun and equal amout of cpus to num-workers
 
 | Number of workers | CPUs allocated | Processing time |
 |---:|---:|---:|
