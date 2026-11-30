@@ -86,6 +86,6 @@ if __name__ == "__main__":
         result.append(fit(gene, is_cohort, score, COHORT))
 
     time_end = pd.Timestamp.now()
-    print(f"Processing time: {time_end - time_start} s for {num_workers} workers.")
+    print(f"Processing time: {time_end - time_start} s.")
 
     pd.DataFrame(result).to_csv(f"compare_dependency-{COHORT}.tsv", sep="\t", index=False)
