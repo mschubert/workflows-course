@@ -53,7 +53,7 @@ def fit(gene, is_cohort, score, cohort):
 
 
 def get_model_ids_for_cohort(COHORT):
-    data = pd.read_csv("../data/Model.csv")
+    data = pd.read_csv("../../data/Model.csv")
     data = data.filter(items=["ModelID", "OncotreeCode"])
     data = data[data["OncotreeCode"].isin([COHORT, "LUAD"])]
     data["is_cohort"] = (data["OncotreeCode"] == COHORT).astype(int)
@@ -62,7 +62,7 @@ def get_model_ids_for_cohort(COHORT):
 
 
 def get_gene_effects_for_models(models, genes):
-    data = pd.read_csv("../data/CRISPRGeneEffect.csv")
+    data = pd.read_csv("../../data/CRISPRGeneEffect.csv")
     data = data.rename(columns={"Unnamed: 0": "ModelID"})
     data.columns = [col.partition(" (")[0] for col in data.columns]
     data = data.merge(models, on="ModelID", how="inner")
