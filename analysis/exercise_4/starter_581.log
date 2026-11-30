@@ -1,0 +1,17 @@
+Initializing NUTS using jitter+adapt_diag...
+Sequential sampling (4 chains in 1 job)
+NUTS: [baseline, difference, sigma]
+/home/course3/.conda/envs/fill_env/lib/python3.12/site-packages/pymc/step_methods/hmc/quadpotential.py:321: RuntimeWarning: overflow encountered in dot
+  return 0.5 * np.dot(x, v_out)
+Sampling 4 chains for 500 tune and 500 draw iterations (2_000 + 2_000 draws total) took 2 seconds.
+Initializing NUTS using jitter+adapt_diag...
+Sequential sampling (4 chains in 1 job)
+NUTS: [baseline, difference, sigma]
+Sampling 4 chains for 500 tune and 500 draw iterations (2_000 + 2_000 draws total) took 1 seconds.
+   is_cohort      KRAS    PIK3CA
+0          0 -0.153884 -0.395838
+1          1 -0.485871 -0.954904
+2          1 -0.520776 -1.142148
+3          0 -0.429408 -0.258355
+4          1 -0.221636 -0.553965
+Processing time: 0 days 00:00:17.898882 s for 1 workers.
