@@ -51,8 +51,6 @@ def main():
         models["OncotreeCode"] == COHORT
     ).astype(int)
 
-    print(models.head(10))
-    print(models.shape)
 
     print(models["OncotreeCode"].value_counts())
 
@@ -71,11 +69,9 @@ def main():
         if gene in GENES:
             selected.append(col)
 
-
     effects = effects[["Unnamed: 0"] + selected].copy()
 
     print(effects.head())
-
 
     #merge the df's:
 
@@ -87,14 +83,13 @@ def main():
         how="inner"
     )
 
-    print(merged.head())
 
     # check for duplicates:
 
     print(merged.shape)
     print(merged["ModelID"].is_unique)
 
-    # melt the data to long format  : tidy = merged.melt(
+    # melt the data to long format:
     tidy = merged.melt(
         id_vars=["ModelID", "OncotreeCode", "is_cohort"],
         value_vars=selected,
