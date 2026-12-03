@@ -1,0 +1,22 @@
+executor: slurm
+jobs: 2
+# workaround because sacct isn't working
+slurm-status-command: squeue
+slurm-init-seconds-before-status-checks: 30
+
+# applies to every rule unless overridden below
+default-resources:
+  - slurm_account=course5
+  - slurm_partition=standard
+  - mem_mb=400
+  - runtime=5
+
+# per-rule overrides: only the calculation needs more
+set-resources:
+  - compare_dependency:mem_mb=4000
+  - compare_dependency:runtime=20
+
+set-threads:
+  - compare_dependency=2
+  - plot_dependency=1
+  

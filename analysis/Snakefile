@@ -1,27 +1,102 @@
-# Exercise: compare BRCA against LUAD, then add LUSC with a wildcard.
-# Run Snakemake from analysis/, with the data in ../data/.
-# Choose either the R scripts or the Python scripts for both steps.
-# The template is commented out: uncomment and complete each section.
-# Use the cohort and gene arguments from Exercise 1.
+# ------------------- 1 --------------------
+COHORT = ["BRCA", "LUSC"] # replacing with BCRA the results are wrong but everything is executed (ex. 3)
+GENES = ["KRAS", "PIK3CA"]
 
-# rule all:
-#     input:
-#         # TODO: name the final PDF to request when running the workflow.
+rule all:
+	input:
+		expand("plot_dependency-{cohort}.pdf", cohort=COHORT)
 
-# rule compare_dependency:
-#     input:
-#         # TODO: list Model.csv, CRISPRGeneEffect.csv, and the comparison script.
-#     output:
-#         # TODO: name the single summary table written by the script.
+rule compare_dependency:
+	input:
+		["../data/Model.csv", "../data/CRISPRGeneEffect.csv", "compare_dependency.py"]
+	output:
+		"compare_dependency-{cohort}.tsv"
+	# 6 &7 moved to .yaml
+	#threads: 1
+	#resources:
+	#	mem_mb=4000,
+	#	runtime=20
+	shell:
+		# 1
+		"python ./compare_dependency.py --cohort {wildcards.cohort} {GENES} --workers={threads}"
+		# 3
+		#"exit 42"
+		# 4
+		#"sbatch --wait --job-name=compare_dependency"
+		#"--cpus-per-task=1 --mem=4G --time=00:01:00 "
+		#"--output=compare%j.out --error=compare%j.err "
+		#"--wrap='python ./compare_dependency.py --cohort {COHORT} {GENES} --workers={threads}'"
+
+rule plot_dependency:
+	input:
+		["compare_dependency-{cohort}.tsv", "plot_dependency.py"]
+	output:
+		"plot_dependency-{cohort}.pdf"
+	# 6 &7 moved to .yaml
+	#threads: 1
+	#resources:
+	#	mem_mb=4000,
+	#	runtime=5
+	shell:
+		# 1
+		"python ./plot_dependency.py --cohort {wildcards.cohort}"
+		# 4
+		#"sbatch --wait --job-name=plot_dependency"
+		#"--cpus-per-task=1 --mem=4G --time=00:01:00 "
+		#"--output=plot%j.out --error=plot%j.err "
+		#"--wrap='python ./plot_dependency.py --cohort {COHORT}'"
+
+# ------------------- 5 --------------------
+# simply importing this is enough because the data files are inputs of other rules that are required to generate the final pdf.
+module data:
+    snakefile: "../data/Snakefile"
+    prefix: "../data"
+
+use rule * from data as data_*
+# I'd run the download via a job to keep the login node free but probably it doesn't really matter since downloading isn't computationally heavy.
+# AI's take:
+# Compute nodes often have no internet access. On many clusters, a download submitted as a Slurm job would simply fail.
+# A download needs almost no CPU or memory. It mostly waits on the network, so a cluster job would only reserve resources it doesn't use.
+# Every Slurm job may wait in the queue first. For a quick download, that wait can take longer than the download itself.
+# optional part: Downloading files in parallell doesn't speed things up, there's no point in doing it?
+
+# ------------------- 2 --------------------
+# because the final target file is already there
+
+# ------------------- 3 --------------------
+# plotting depends on calculation but not the other way around
+# 
+# Failure and recovery
+# Error in rule compare_dependency:
+#     message: None
+#     jobid: 2
+#     input: ../data/Model.csv, ../data/CRISPRGeneEffect.csv, compare_dependency.py
+#     output: compare_dependency-BRCA.tsv
 #     shell:
-#         # TODO: run the comparison with its interpreter and --workers 1.
-#         # Pass the data directory if it differs from ../data.
+#         exit 42
+#         (command exited with non-zero exit code)
+# If sth succeeds but writes incorrect results the scripts are still executed
 
-# rule plot_dependency:
-#     input:
-#         # TODO: list the summary table and the plotting script.
-#         # The shared table path links this rule to the calculation rule.
-#     output:
-#         # TODO: name the single PDF written by the plotting script.
-#     shell:
-#         # TODO: pass BRCA to the plotting script to read compare_dependency-BRCA.tsv.
+# ------------------- 4 --------------------
+# without wait it would return after job submission, wait waits for the job to finish and returns the exit code
+# it's basically the same as after ok, but --afterok doesn't give us the error code
+# I think --cores 2 is the same as 1 for us because the jobs don't run in parallel, so 4 doesn't change anything?
+# --cores specifies how many jobs snakemake can wait for in parallel
+# plotting can only ever run after calculation
+
+# ------------------- 6 --------------------
+# advantages of extractor: readability, sharing projects and seperating personal settings (like account name) from project settings
+# disadvantages: doesn't work (without sacct):
+#                the first job finishes but snakemake doesn't catch that and just gets stuck.
+
+# ------------------- 7 --------------------
+# account definitely settings, job limit as well probably, everything else depends on personal preferences
+# calculation probably needs more RAM and expecially runtime then plotting (especially for larger computations)
+# I'd keep everything but account and number of jobs in 'Snakemake', this way the job specific settings are already
+# 'correct' when sbd else wants to run the experiment, but their account name and job limit isn't overwritten and comes from their own config
+# One could also set up a project specific config instead of a user specific one. In that case I'd put everything in the config file for readbility and
+# seperation of workflow from settings.
+
+# ------------------- 8 --------------------
+# We don't need .expand to request the tables since their names are derived from the plot name wildcards so i skipped that part.
+# When deleting both LUSC files the scripts are executed / submitted sequentially (for BRCA nothing is executed, the target file already exists)

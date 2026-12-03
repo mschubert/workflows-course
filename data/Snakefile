@@ -1,0 +1,44 @@
+# DepMap 24Q4 Public, version 1:
+# https://doi.org/10.25452/figshare.plus.27993248.v1
+# Keep the reference checksums in md5sums.txt independent of the downloads.
+
+workdir: workflow.basedir
+
+FILES = ["Model.csv", "CRISPRGeneEffect.csv"]
+
+rule all:
+	input: 
+		FILES, "md5sums.ok"
+
+rule download_model:
+	input:
+		"md5sums.txt"
+	output:
+		"Model.csv"
+	localrule: True
+	shell:
+		"""
+		curl --fail --location --retry 3 --output {output} https://ndownloader.figshare.com/files/51065297
+		cd $(dirname {output})
+		"""
+
+rule download_crispr:
+	input:
+		"md5sums.txt"
+	output:
+		"CRISPRGeneEffect.csv"
+	localrule: True
+	shell:
+		"""
+		curl --fail --location --retry 3 --output {output} https://ndownloader.figshare.com/files/51064667
+		cd $(dirname {output})
+		"""
+
+rule check:
+	input:
+		FILES,
+		"md5sums.txt"
+	output:
+		"md5sums.ok"
+	shell:
+		"md5sum --check md5sums.txt > {output}"
