@@ -9,6 +9,7 @@
 /analysis/plot_dependency-*.pdf
 /analysis/compare-*.log
 /analysis/plot-*.log
+/analysis/.snakemake
 
 # Incomplete downloads
 *.part
