@@ -5,3 +5,30 @@ Same for the comparison. It knows how old the tsv is it made before, and checked
 
 Failure and Recovery: Making the calculation script return 1 obviously doesnt produce output, and snakemake reports the problem.
 The difference is that if something succeeded and wrote incorrect results, plotting would resume on those incorrect results and could plot faulty data. Snakemake doesnt care about the content of the tsv, only that one was made.
+
+Point 4: 
+Ran both with sbatch --wait --cpus-per-task=1 --mem=2G --time=00:05:00. Snakemake cores where set to 2.
+Entire snakemake took 52 seconds and ran as intended, i.e. snakemake waited for the compare job to finish before submitting the plotting job. Dot product overflows, but that happened regardless.
+
+sbatch alone without --wait wouldnt be enough. According to the doc, --wait does not exit until the submitted job terminates, and the exit code of sbatch will be the same as the exit code of the submitted job.
+sbatch alone would succeed immediately, so snakemake would be fine with the job being submitted and would not wait around for a successfull exit. Since the tsv wouldnt exist yet, that would break dependency.
+
+Difference to afterok i guess is just that in this case, snakemake handles the workflow and not slurm. You force slurm to propagate the exit code of the job it submitted, with which snakemake then decides to continue.
+Otherwise with afterok, slurm just decides when to start the next job (when the first one is done).
+
+--cores just tells snakemake how many cores it can use for allocating local jobs, but it doesnt affect what we requested on slurm. I suppose since we only do one job after the other, even cores --1 would suffice. 
+The time proves this: 4 cores takes exactly 52 seconds as well. So yeah, they cant run concurrently because snakemake knows it has to wait for the first job to finish before starting the second. 
+
+To summarize: the dependencies with input/output tell it in what order things must happen
+--wait tells snakemake to actually WAIT for a job to finish and not just focus on the order.
+
+Point 5:
+When i force the expected checksum of the model csv to be something else than whatever is in md5sums.txt, and then force just the download rule, it exits with non-zero exit code and it deleted the model.csv.
+
+so the checksum basically always runs when the rule executes. and that happens when the output is missing OR when the rules code has changed or when input is changed (timestamp-wise). Because i ran everything normally, and then re-ran it with the faulty checksum and it crashed. Even though the model.csv was there and the output was satisfied.
+
+HOWEVER, if somebody changed the model.csv maliciously without doing anything to the snakefile, it would probably not notice and never do the checksum.
+DOUBLE HOWEVER, if i DO change the model.csv, it reruns the compare_depdendency because the input file to it has changed.
+
+About the downloading on clusters:
+Compute nodes might not be able to access the urls for downloading, and allocating resources with the scheduler for a download is dumb anyway, since it doesnt need any crazy CPU/GPU/RAM power.
