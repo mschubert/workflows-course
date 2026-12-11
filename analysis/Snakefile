@@ -4,6 +4,10 @@
 # The template is commented out: uncomment and complete each section.
 # Use the cohort and gene arguments from Exercise 1.
 
+module loadData:
+    snakefile: "../data/Snakefile"
+    prefix: "../data"
+
 rule all:
     input:
         "plot_dependency-BRCA.pdf",
@@ -30,3 +34,5 @@ rule plot_dependency:
         "sbatch --wait --cpus-per-task=1 --mem=1G --time=00:05:00 "
         "--output=plot-%j.log "
         "--wrap='python3 {input.script} --cohort {wildcards.cohort}'"
+
+use rule * from loadData as loadData_*
