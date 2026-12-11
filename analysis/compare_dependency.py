@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-import csv
+from argparse import ArgumentParser
 
+from dask import compute, delayed
 import numpy as np
+import pandas as pd
 import pymc as pm
 
 
@@ -21,31 +23,32 @@ def fit(gene, is_cohort, score, cohort):
                 lower=lower, median=median, upper=upper)
 
 
-GENES = ("KRAS", "PIK3CA")
-COHORT = "BRCA"
+if __name__ == "__main__":
+    parser = ArgumentParser()
+    parser.add_argument("--cohort", default="BRCA")
+    parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("genes", nargs="*", default=["KRAS", "PIK3CA"])
+    args = parser.parse_args()
 
-with open("../data/Model.csv", newline="") as source:
-    models = {row["ModelID"]: int(row["OncotreeCode"] == COHORT)
-              for row in csv.DictReader(source) if row["OncotreeCode"] in ("LUAD", COHORT)}
+    models = pd.read_csv("../data/Model.csv", usecols=["ModelID", "OncotreeCode"])
+    models = models.loc[models["OncotreeCode"].isin(["LUAD", args.cohort])]
 
-with open("../data/CRISPRGeneEffect.csv", newline="") as source:
-    rows = csv.reader(source)
-    columns = [label.partition(" (")[0] for label in next(rows)]
-    selected = {gene: columns.index(gene) for gene in GENES}
-    groups = {gene: [] for gene in GENES}
+    effect_name = lambda name: "ModelID" if name == "Unnamed: 0" else name.partition(" (")[0]
+    wanted = lambda name: effect_name(name) in {"ModelID", *args.genes}
+    effects = pd.read_csv("../data/CRISPRGeneEffect.csv", usecols=wanted)
 
-    for row in rows:
-        if row[0] in models:
-            for gene, column in selected.items():
-                if row[column] not in ("", "NA", "NaN"):
-                    groups[gene].append((models[row[0]], float(row[column])))
+    groups = (
+        effects.rename(columns=effect_name)
+        .merge(models, on="ModelID")
+        .assign(is_cohort=lambda data: (data["OncotreeCode"] == args.cohort).astype(int))
+        .melt("is_cohort", args.genes, "gene", "score")
+        .dropna()
+        .groupby("gene", sort=False)
+    )
 
-results = []
-for gene, rows in groups.items():
-    is_cohort, score = zip(*rows)
-    results.append(fit(gene, is_cohort, score, COHORT))
+    tasks = [delayed(fit)(gene, group["is_cohort"], group["score"], args.cohort)
+             for gene, group in groups]
+    scheduler = "synchronous" if args.workers == 1 else "processes"
+    results = compute(*tasks, scheduler=scheduler, num_workers=args.workers, chunksize=1)
 
-with open("compare_dependency-BRCA.tsv", "w", newline="") as target:
-    writer = csv.DictWriter(target, fieldnames=list(results[0]), delimiter="\t")
-    writer.writeheader()
-    writer.writerows(results)
+    pd.DataFrame(results).to_csv(f"compare_dependency-{args.cohort}.tsv", sep="\t", index=False)
