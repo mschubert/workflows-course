@@ -1,0 +1,7 @@
+Point 3: 
+Deleting the PDF and rerunning only ran the plotting part.
+Changing the plotting script made plotting run again. Snakemake compared when the script was changed and realized that the change is newer than the newest plot.
+Same for the comparison. It knows how old the tsv is it made before, and checked if changes to the script are newer than that. If yes, it reruns it.
+
+Failure and Recovery: Making the calculation script return 1 obviously doesnt produce output, and snakemake reports the problem.
+The difference is that if something succeeded and wrote incorrect results, plotting would resume on those incorrect results and could plot faulty data. Snakemake doesnt care about the content of the tsv, only that one was made.
