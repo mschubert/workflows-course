@@ -1,0 +1,28 @@
+# Exercise: compare BRCA against LUAD, then add LUSC with a wildcard.
+# Run Snakemake from analysis/, with the data in ../data/.
+# Choose either the R scripts or the Python scripts for both steps.
+# The template is commented out: uncomment and complete each section.
+# Use the cohort and gene arguments from Exercise 1.
+
+rule all:
+    input:
+        "plot_dependency-BRCA.pdf",
+
+rule compare_dependency:
+    input:
+        model = "../data/Model.csv",
+        crispr = "../data/CRISPRGeneEffect.csv",
+        script = "compare_dependency.py"
+    output:
+        "compare_dependency-{cohort}.tsv"
+    shell:
+        "python3 {input.script} --cohort {wildcards.cohort} --workers 1 KRAS PIK3CA"
+
+rule plot_dependency:
+    input:
+        table = "compare_dependency-{cohort}.tsv",
+        script = "plot_dependency.py"
+    output:
+        "plot_dependency-{cohort}.pdf"
+    shell:
+        "python3 {input.script} --cohort {wildcards.cohort}"
