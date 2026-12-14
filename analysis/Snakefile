@@ -19,10 +19,12 @@ rule compare_dependency:
         script = "compare_dependency.py"
     output:
         "compare_dependency-{cohort}.tsv"
+    threads:1
+    resources:
+        mem_mb=2000,
+        runtime=5
     shell:
-        "sbatch --wait --cpus-per-task=1 --mem=2G --time=00:05:00 "
-        "--output=compare-%j.log "
-        "--wrap='python3 {input.script} --cohort {wildcards.cohort} --workers 1 KRAS PIK3CA'"
+        "python3 {input.script} --cohort {wildcards.cohort} --workers 1 KRAS PIK3CA"
 
 rule plot_dependency:
     input:
@@ -30,9 +32,11 @@ rule plot_dependency:
         script = "plot_dependency.py"
     output:
         "plot_dependency-{cohort}.pdf"
+    threads:1
+    resources:
+        mem_mb=1000,
+        runtime=5
     shell:
-        "sbatch --wait --cpus-per-task=1 --mem=1G --time=00:05:00 "
-        "--output=plot-%j.log "
-        "--wrap='python3 {input.script} --cohort {wildcards.cohort}'"
+        "python3 {input.script} --cohort {wildcards.cohort}"
 
 use rule * from loadData as loadData_*
