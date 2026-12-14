@@ -32,3 +32,22 @@ DOUBLE HOWEVER, if i DO change the model.csv, it reruns the compare_depdendency 
 
 About the downloading on clusters:
 Compute nodes might not be able to access the urls for downloading, and allocating resources with the scheduler for a download is dumb anyway, since it doesnt need any crazy CPU/GPU/RAM power.
+
+Point 6:
+This time with the executor doing the requests and the actual job again being the shell command.
+No log files were created with the settings i had by slurm, but the .snakemake wrote a log that looks fine.
+Output of sacct shows the exact resources i allocated, so that worked.
+670          629f60ee-+  COMPLETED          1      2000M              00:00:29   00:05:00 
+672          629f60ee-+  COMPLETED          1      1000M              00:00:11   00:05:00 
+and a bunch of slurm-subjobs belonging to these parents.
+No slurm jobs were created for downloading, as intended.
+
+Apparently logs were written to "/home/course3/workflows-course/analysis/.snakemake/slurm_logs/rule_plot_dependency/BRCA/%j.log" but the directory doesn't exist.
+
+The executor in comparison to submitting with -sbatch i can request resources in the rule without using slurm requests.
+I dont have to use --wait because snakemake tracks the jobs itself using the executor.
+for sbatch --wait, snakemake just waits for the bash command to finish, which works as well of course. 
+But with the executor snakemake itself keeps track of the jobs in a more involved way, better for workflows i reckon.
+--jobs makes no difference because there are only two jobs and one has to wait for the other to finish according to the rules.
+There is no real parallelism here.
+
