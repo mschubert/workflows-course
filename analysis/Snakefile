@@ -4,13 +4,16 @@
 # The template is commented out: uncomment and complete each section.
 # Use the cohort and gene arguments from Exercise 1.
 
+workdir: workflow.basedir
+
 module loadData:
     snakefile: "../data/Snakefile"
     prefix: "../data"
 
 rule all:
     input:
-        "plot_dependency-BRCA.pdf",
+        expand("compare_dependency-{cohort}.tsv", cohort=["BRCA", "LUSC"]),
+        expand("plot_dependency-{cohort}.pdf", cohort=["BRCA", "LUSC"])
 
 rule compare_dependency:
     input:
@@ -19,8 +22,9 @@ rule compare_dependency:
         script = "compare_dependency.py"
     output:
         "compare_dependency-{cohort}.tsv"
+    threads: 2
     shell:
-        "python3 {input.script} --cohort {wildcards.cohort} --workers 1 KRAS PIK3CA"
+        "python3 {input.script} --cohort {wildcards.cohort} --workers {threads} KRAS PIK3CA"
 
 rule plot_dependency:
     input:

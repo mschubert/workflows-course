@@ -66,3 +66,13 @@ A tools thread counts and memory requirements that scale should be calculated in
 
 I would keep the plot and calculation specific memories and runtime in the rules. The specific thread requirements i would also keep.
 I would also keep default resources as a fallback in the profile, as well as the executor, account, partition and maximum jobs.
+
+The rule-requirements make portability better, since its mostly unchanged on any cluster it is used at. Only a new profile needs to be generated for another cluster environment. It defines the resources it needs, so anybody reusing it doesn thave to think about that.
+
+Point 8:
+Added 2 workers to the comparison with threads: 2
+Ran the snakefile like this: snakemake --cores 4 --jobs 2
+So at most two snakemake jobs at once, each with 2 threads, so 4 threads total = 4 cores.
+--jobs 2 controls parallelism between cohorts; --workers 2 controls parallelism within each cohort.
+
+Deleting only one table caused only this comparison+plot to rerun. The comparison ran again because the output was missing, and the plotting ran again because the input was updated.
