@@ -1,0 +1,18 @@
+executor: slurm
+jobs: 1
+
+default-resources:
+  - slurm_account=course3
+  - slurm_partition=standard
+
+set-threads:
+  compare_dependency: 1
+  plot_dependency: 1
+
+set-resources:
+  compare_dependency:
+    mem_mb: 2000
+    runtime: 5
+  plot_dependency:
+    mem_mb: 1000
+    runtime: 5
