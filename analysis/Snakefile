@@ -1,0 +1,93 @@
+# Exercise: compare BRCA against LUAD, then add LUSC with a wildcard.
+# Run Snakemake from analysis/, with the data in ../data/.
+# Choose either the R scripts or the Python scripts for both steps.
+# The template is commented out: uncomment and complete each section.
+# Use the cohort and gene arguments from Exercise 1.
+workdir: workflow.basedir
+
+COHORTS = ["BRCA", "LUSC"]
+
+rule all:
+    input:
+#        "plot_dependency-BRCA.pdf"
+        expand("plot_dependency-{cohort}.pdf", cohort=COHORTS)
+
+module depmap:
+    snakefile:
+        "../data/Snakefile"
+    prefix:
+        "../data"
+use rule download_model from depmap
+use rule download_crispr from depmap
+
+
+rule compare_dependency:
+    input:
+        models="../data/Model.csv",
+        effects="../data/CRISPRGeneEffect.csv",
+        script="compare_dependency.r"
+    output:
+#        "compare_dependency-BRCA.tsv"
+        "compare_dependency-{cohort}.tsv"
+#   ## task 6
+#    threads: 2
+#    resources:
+#        mem_mb=8192,
+#        runtime=20
+#    shell:
+#        "Rscript {input.script} --workers=1 BRCA KRAS PIK3CA"
+#   ## task 3
+#        "exit 1"
+#   ## task 5
+#    shell:
+#        """
+#        sbatch --wait \
+#            --job-name=compare_dependency \
+#            --chdir="$PWD" \
+#            --cpus-per-task=1 \
+#            --mem=8G \
+#            --time=00:20:00 \
+#            --output=../Files/compare_dependency-%j.log \
+#            --error=../Files/compare_dependency-%j.err \
+#            --wrap="Rscript {input.script} --workers=1 BRCA KRAS PIK3CA"
+#        """
+#   ## task 8 
+    shell:
+        "Rscript {input.script} --workers {threads} {wildcards.cohort} KRAS PIK3CA"
+
+
+rule plot_dependency:
+    input:
+#        table="compare_dependency-BRCA.tsv",
+        table="compare_dependency-{cohort}.tsv",
+        script="plot_dependency.r"
+    output:
+#        "plot_dependency-BRCA.pdf"
+        "plot_dependency-{cohort}.pdf"
+#   ## task 6
+#    threads: 1
+#    resources:
+#        mem_mb=2048,
+#        runtime=20
+#    shell:
+#        "Rscript {input.script} BRCA"
+#   ## task 5
+#    shell:
+#        """
+#        sbatch --wait \
+#            --job-name=plot_dependency \
+#            --chdir="$PWD" \
+#            --cpus-per-task=1 \
+#            --mem=2G \
+#            --time=00:20:00 \
+#            --output=../Files/plot_dependency-%j.log \
+#            --error=../Files/plot_dependency-%j.err \
+#            --wrap="Rscript {input.script} --cohort=BRCA"
+#        """
+#   ## task 8 
+    shell:
+        "Rscript {input.script} {wildcards.cohort}"
+
+## task 6
+# snakemake --executor slurm --jobs 1 --slurm-keep-successful-logs -p
+# sacct -X -u "$USER" --starttime=today --format=JobID,JobName%25,State,AllocCPUS,ReqMem,Timelimit,Elapsed,ExitCode

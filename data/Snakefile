@@ -1,0 +1,35 @@
+workdir: workflow.basedir
+
+rule all:
+    input:
+        "Model.csv",
+        "CRISPRGeneEffect.csv"
+
+
+rule download_model:
+    input:
+        checksum="md5sums.txt"
+    output:
+        "Model.csv"
+    shell:
+        """
+        curl --fail --location --retry 3 \
+            --output {output} https://ndownloader.figshare.com/files/51065297
+
+        grep '  Model.csv$' {input.checksum} | (cd $(dirname {output}) && md5sum --check -)
+        #echo "00000000000000000000000000000000  Model.csv" | (cd $(dirname {output}) && md5sum --check -)
+        """
+
+
+rule download_crispr:
+    input:
+        checksum="md5sums.txt"
+    output:
+        "CRISPRGeneEffect.csv"
+    shell:
+        """
+        curl --fail --location --retry 3 \
+            --output {output} https://ndownloader.figshare.com/files/51064667
+
+        grep '  CRISPRGeneEffect.csv$' {input.checksum} | (cd $(dirname {output}) && md5sum --check -)
+        """

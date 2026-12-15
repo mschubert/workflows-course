@@ -29,7 +29,7 @@ stopifnot(workers %in% 1:5)
 #genes <- c("KRAS", "PIK3CA")
 genes <- unique(unlist(args$gene))
 
-#cohort <- "BRCA"
+#cohort <- "BRCA" 
 cohort <- args$cohort
 
 models <- read.csv("../data/Model.csv")
