@@ -1,0 +1,27 @@
+# Download the DepMap input files and verify their checksums.
+
+workdir: workflow.basedir
+
+rule retrieve_data:
+    output:
+        model="Model.csv",
+        effects="CRISPRGeneEffect.csv",
+    localrule: True
+    shell:
+        "curl --fail --location --retry 3 --output {output.model} "
+        "https://ndownloader.figshare.com/files/51065297 && "
+        "curl --fail --location --retry 3 --output {output.effects} "
+        "https://ndownloader.figshare.com/files/51064667"
+
+rule checksum_data:
+    input:
+        model="Model.csv",
+        effects="CRISPRGeneEffect.csv",
+        sums="md5sums.txt",
+    output:
+        "checksums.ok",
+    localrule: True
+    shell:
+        "cd $(dirname {input.sums}) && "
+        "md5sum --check $(basename {input.sums}) && "
+        "touch $(basename {output})"

@@ -3,6 +3,12 @@
 
 COHORT = "BRCA"
 
+module data:
+    snakefile:
+        "../data/Snakefile"
+    prefix:
+        "../data"
+        
 rule all:
     input:
         "plot_dependency-BRCA.pdf"
@@ -12,10 +18,14 @@ rule compare_dependency:
         model="../data/Model.csv",
         effects="../data/CRISPRGeneEffect.csv",
         script="compare_dependency.py",
+        checksums="../data/checksums.ok",
     output:
         "compare_dependency-BRCA.tsv",
+    resources:
+        partition="standard",
     shell:
-        "python3 {input.script} --cohort={COHORT} --workers 1 KRAS PIK3CA"
+        "sbatch --wait --partition={resources.partition} --cpus-per-task=1 --mem=1G --job-name=compare-BRCA "
+        "--wrap=\"conda run -n workflows python3 {input.script} --cohort={COHORT} --workers 1 KRAS PIK3CA\""
 
 rule plot_dependency:
     input:
@@ -23,5 +33,10 @@ rule plot_dependency:
         script="plot_dependency.py",
     output:
         "plot_dependency-BRCA.pdf",
+    resources:
+        partition="standard"
     shell:
-        "python3 {input.script} --cohort={COHORT}"
+        "sbatch --wait --partition={resources.partition} --cpus-per-task=1 --mem=1G --job-name=plot-BRCA "
+        "--wrap=\"conda run -n workflows python3 {input.script} --cohort={COHORT}\""
+
+use rule * from data as data_*
