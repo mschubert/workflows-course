@@ -8,7 +8,7 @@ module data:
         "../data/Snakefile"
     prefix:
         "../data"
-        
+
 rule all:
     input:
         "plot_dependency-BRCA.pdf"
@@ -21,11 +21,12 @@ rule compare_dependency:
         checksums="../data/checksums.ok",
     output:
         "compare_dependency-BRCA.tsv",
+    threads: 1
     resources:
-        partition="standard",
+        mem_mb=8000,
+        runtime=10
     shell:
-        "sbatch --wait --partition={resources.partition} --cpus-per-task=1 --mem=1G --job-name=compare-BRCA "
-        "--wrap=\"conda run -n workflows python3 {input.script} --cohort={COHORT} --workers 1 KRAS PIK3CA\""
+        "python3 {input.script} --cohort={COHORT} --workers 1 KRAS PIK3CA"
 
 rule plot_dependency:
     input:
@@ -33,10 +34,11 @@ rule plot_dependency:
         script="plot_dependency.py",
     output:
         "plot_dependency-BRCA.pdf",
+    threads: 1
     resources:
-        partition="standard"
+        mem_mb=2000,
+        runtime=5
     shell:
-        "sbatch --wait --partition={resources.partition} --cpus-per-task=1 --mem=1G --job-name=plot-BRCA "
-        "--wrap=\"conda run -n workflows python3 {input.script} --cohort={COHORT}\""
+        "python3 {input.script} --cohort={COHORT}"
 
 use rule * from data as data_*
