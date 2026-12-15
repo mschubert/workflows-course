@@ -1,6 +1,3 @@
-# Exercise: compare BRCA against LUAD, then add LUSC with a wildcard.
-# Run Snakemake from analysis/, with the data in ../data/.
-
 COHORT = "BRCA"
 
 module data:

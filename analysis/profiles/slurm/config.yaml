@@ -1,0 +1,6 @@
+executor: slurm
+jobs: 1
+
+default-resources:
+  slurm_partition: "standard"
+  #no accounts on this cluster.
