@@ -88,6 +88,4 @@ rule plot_dependency:
     shell:
         "Rscript {input.script} {wildcards.cohort}"
 
-## task 6
-# snakemake --executor slurm --jobs 1 --slurm-keep-successful-logs -p
-# sacct -X -u "$USER" --starttime=today --format=JobID,JobName%25,State,AllocCPUS,ReqMem,Timelimit,Elapsed,ExitCode
+
