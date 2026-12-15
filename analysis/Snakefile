@@ -1,4 +1,6 @@
-COHORT = "BRCA"
+workdir: workflow.basedir
+
+COHORTS = ["BRCA", "LUSC"]
 
 module data:
     snakefile:
@@ -8,7 +10,8 @@ module data:
 
 rule all:
     input:
-        "plot_dependency-BRCA.pdf"
+        expand("compare_dependency-{cohort}.tsv", cohort=COHORTS),
+        expand("plot_dependency-{cohort}.pdf", cohort=COHORTS),
 
 rule compare_dependency:
     input:
@@ -17,25 +20,25 @@ rule compare_dependency:
         script="compare_dependency.py",
         checksums="../data/checksums.ok",
     output:
-        "compare_dependency-BRCA.tsv",
-    threads: 1
+        "compare_dependency-{cohort}.tsv",
+    threads: 2
     resources:
         mem_mb=8000,
         runtime=10
     shell:
-        "python3 {input.script} --cohort={COHORT} --workers 1 KRAS PIK3CA"
+        "python3 {input.script} --cohort={wildcards.cohort} --workers {threads} KRAS PIK3CA"
 
 rule plot_dependency:
     input:
-        table="compare_dependency-BRCA.tsv",
+        table="compare_dependency-{cohort}.tsv",
         script="plot_dependency.py",
     output:
-        "plot_dependency-BRCA.pdf",
+        "plot_dependency-{cohort}.pdf",
     threads: 1
     resources:
         mem_mb=2000,
         runtime=5
     shell:
-        "python3 {input.script} --cohort={COHORT}"
+        "python3 {input.script} --cohort={wildcards.cohort}"
 
 use rule * from data as data_*
