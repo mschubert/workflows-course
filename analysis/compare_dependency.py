@@ -27,15 +27,16 @@ if __name__ == "__main__":
     parser = ArgumentParser()
     parser.add_argument("--cohort", default="BRCA")
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--data", default="../data")
     parser.add_argument("genes", nargs="*", default=["KRAS", "PIK3CA"])
     args = parser.parse_args()
 
-    models = pd.read_csv("../data/Model.csv", usecols=["ModelID", "OncotreeCode"])
+    models = pd.read_csv(f"{args.data}/Model.csv", usecols=["ModelID", "OncotreeCode"])
     models = models.loc[models["OncotreeCode"].isin(["LUAD", args.cohort])]
 
     effect_name = lambda name: "ModelID" if name == "Unnamed: 0" else name.partition(" (")[0]
     wanted = lambda name: effect_name(name) in {"ModelID", *args.genes}
-    effects = pd.read_csv("../data/CRISPRGeneEffect.csv", usecols=wanted)
+    effects = pd.read_csv(f"{args.data}/CRISPRGeneEffect.csv", usecols=wanted)
 
     groups = (
         effects.rename(columns=effect_name)

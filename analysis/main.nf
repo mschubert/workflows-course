@@ -4,45 +4,94 @@
 // The template is commented out: uncomment and complete each section.
 // Use the cohort and gene arguments from Exercise 1, plus the new --data option.
 
-// params.cohort = 'BRCA'
-// params.genes  = 'KRAS PIK3CA'
-// params.data   = '../data'
+//params.cohort = 'BRCA'
+params.cohorts = 'BRCA,LUSC'
+params.genes  = 'KRAS PIK3CA'
+params.data   = '../data'
+params.md5file = '../data/md5sums.txt'
 
-// process COMPARE_DEPENDENCY {
-//     publishDir 'results', mode: 'copy'
-//
-//     input:
-//     // TODO: declare the cohort as a value, and Model.csv,
-//     // CRISPRGeneEffect.csv, and the comparison script as paths.
-//
-//     output:
-//     // TODO: name the single summary table written by the script.
-//
-//     script:
-//     // TODO: run the comparison with its interpreter and --workers 1.
-//     // The CSVs are staged into the task directory, so pass --data .
-//     """
-//     """
-// }
+process DOWNLOAD{
+    executor 'local'
+    storeDir params.data
 
-// process PLOT_DEPENDENCY {
-//     publishDir 'results', mode: 'copy'
-//
-//     input:
-//     // TODO: declare the summary table and the plotting script as paths,
-//     // and the cohort as a value.
-//
-//     output:
-//     // TODO: name the single PDF written by the plotting script.
-//
-//     script:
-//     // TODO: pass the cohort to the plotting script.
-//     """
-//     """
-// }
+    input:
+    tuple val(filename), val(url)
+    path md5sums
 
-// workflow {
-//     // TODO: create file objects for the two CSVs and the two scripts with file().
-//     // TODO: call COMPARE_DEPENDENCY, then pass its output to PLOT_DEPENDENCY.
-//     // The channel that connects the two calls defines the dependency.
-// }
+    output:
+    path filename
+
+    script:
+    """
+    curl -fL --retry 3 -o '${filename}' '${url}'
+    grep " ${filename}\$" ${md5sums} | md5sum --check -
+    """
+}
+
+process COMPARE_DEPENDENCY {
+    tag "$cohort"
+
+    //cpus 2
+
+    publishDir 'results', mode: 'copy'
+
+    input:
+    val cohort
+    path model
+    path gene_effect
+    path compare_py
+    
+    output:
+    tuple val(cohort), path("compare_dependency-${cohort}.tsv")
+
+    script:
+    """
+    python ${compare_py} --workers ${task.cpus} --cohort ${cohort} --data . ${params.genes}
+    # 3
+    #exit 1
+    """
+}
+
+process PLOT_DEPENDENCY {
+    tag "$cohort"
+
+    publishDir 'results', mode: 'copy'
+
+    input:
+    tuple val(cohort), path(table)
+    path plot_py
+
+    output:
+    path "plot_dependency-${cohort}.pdf"
+
+    script:
+    """
+    python ${plot_py} --cohort ${cohort}
+    """
+}
+
+workflow {
+    files = channel.of(
+        tuple('Model.csv',            'https://ndownloader.figshare.com/files/51065297'),
+        tuple('CRISPRGeneEffect.csv', 'https://ndownloader.figshare.com/files/51064667'),
+    )
+    md5sums    = file(params.md5file)
+
+    DOWNLOAD(files, md5sums)
+
+    model       = file("${params.data}/Model.csv")
+    gene_effect = file("${params.data}/CRISPRGeneEffect.csv")
+    compare_py  = file("./compare_dependency.py")
+    plot_py     = file("./plot_dependency.py")
+
+    //COMPARE_DEPENDENCY(params.cohort, model, gene_effect, compare_py)
+    //PLOT_DEPENDENCY(params.cohort, COMPARE_DEPENDENCY.out, plot_py)
+
+    // 4
+    // channel.of(['BRCA', 'LUSC']) treats the whole list as one value, so it emits a single item: "[BRCA, LUSC]"
+    cohorts = channel.fromList(params.cohorts.tokenize(','))
+
+    COMPARE_DEPENDENCY(cohorts, model, gene_effect, compare_py)
+    //PLOT_DEPENDENCY(COMPARE_DEPENDENCY.out[0], COMPARE_DEPENDENCY.out[1], plot_py)
+    PLOT_DEPENDENCY(COMPARE_DEPENDENCY.out, plot_py)
+}
